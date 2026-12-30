@@ -1,0 +1,254 @@
+[
+ {
+  "id": "e303ac92-d7b3-4b3c-a564-5f2b6a9b37e7",
+  "lead": "e303ac92",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 249.9
+ },
+ {
+  "id": "ab1b85b2-a7b0-485d-bd32-e2e8b98f89dc",
+  "lead": "ab1b85b2",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 399.9
+ },
+ {
+  "id": "64cc6849-bc8e-415a-a95f-774375b8cf99",
+  "lead": "64cc6849",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 89.9
+ },
+ {
+  "id": "48e4ac70-a0b2-4e6a-a505-227cac577848",
+  "lead": "48e4ac70",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 29.9
+ },
+ {
+  "id": "40b6a5a7-11d8-408c-90ab-2f3af1af9b69",
+  "lead": "40b6a5a7",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 480
+ },
+ {
+  "id": "1552ac57-efc7-465d-93e4-da2f8b103258",
+  "lead": "1552ac57",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 370
+ },
+ {
+  "id": "fdb93bfe-fb19-417d-beb5-3980a5f2763b",
+  "lead": "fdb93bfe",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 229.9
+ },
+ {
+  "id": "b9f00968-f900-453a-aa61-f9f0c4f2d71c",
+  "lead": "b9f00968",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 88
+ },
+ {
+  "id": "cc32d036-1fdd-4aac-b049-b682f328b076",
+  "lead": "cc32d036",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 399.9
+ },
+ {
+  "id": "b7e3fd36-ee25-47e0-9952-b79fc04d0dbb",
+  "lead": "b7e3fd36",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 370
+ },
+ {
+  "id": "2db8fe54-515e-43a1-97d3-2c98aa7c30e8",
+  "lead": "2db8fe54",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 329.9
+ },
+ {
+  "id": "1dcddaa3-2cd3-41e9-907f-4944ebf42b56",
+  "lead": "1dcddaa3",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 649.9
+ },
+ {
+  "id": "b97e9b79-5842-466a-b783-97a39711d964",
+  "lead": "b97e9b79",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 399.9
+ },
+ {
+  "id": "3a9f44cc-65ba-46c4-8a1e-d5fbfd6ada1e",
+  "lead": "3a9f44cc",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 149.9
+ },
+ {
+  "id": "72823b6d-e701-435f-84d4-3b77b946fd40",
+  "lead": "72823b6d",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 79.9
+ },
+ {
+  "id": "13b83beb-c30c-44d7-8ff9-c3ff1008cfcc",
+  "lead": "13b83beb",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Repescagem",
+  "valor": 100
+ },
+ {
+  "id": "753b2b6a-18dd-4a72-8f54-fa03a4758057",
+  "lead": "753b2b6a",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 399.9
+ },
+ {
+  "id": "d7fa190d-defb-4bd2-aa0f-aea0f61b2f2b",
+  "lead": "d7fa190d",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 459.9
+ },
+ {
+  "id": "009f89d3-57c5-4191-8095-415cd9f0cc16",
+  "lead": "009f89d3",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 29.9
+ },
+ {
+  "id": "027bd7b3-72e4-4246-8c88-c4209aa2f56f",
+  "lead": "027bd7b3",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 499.9
+ },
+ {
+  "id": "0add9cae-a160-45ff-9989-0f565b955c29",
+  "lead": "0add9cae",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Desqualificado",
+  "valor": 69.9
+ },
+ {
+  "id": "0a71b1e0-2001-4c80-bae6-d6a9d543ec2d",
+  "lead": "0a71b1e0",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Desqualificado",
+  "valor": 69.9
+ },
+ {
+  "id": "ed1f449d-fb29-4bd2-b686-0030b0490e33",
+  "lead": "ed1f449d",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 370
+ },
+ {
+  "id": "23112c35-7707-4000-b200-81b38f1bc76d",
+  "lead": "23112c35",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Novo Lead",
+  "valor": 520
+ },
+ {
+  "id": "af11e25a-69a4-497b-b71f-29f26419f34c",
+  "lead": "af11e25a",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Desqualificado",
+  "valor": 399
+ },
+ {
+  "id": "aedd0806-b885-4d39-9820-dea925d5e7b5",
+  "lead": "aedd0806",
+  "empresa": "Casa São Paulo Sports",
+  "etapa": "Orçamento",
+  "valor": 399.9
+ },
+ {
+  "id": "f84590c9-aa4f-4280-9511-ee650cb797f8",
+  "lead": "f84590c9",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 64
+ },
+ {
+  "id": "afc2d3bd-f1b2-4743-a93a-c22e5a6a45e2",
+  "lead": "afc2d3bd",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Desqualificado",
+  "valor": 15
+ },
+ {
+  "id": "ec2da761-a483-4e06-8871-7374ed482bf9",
+  "lead": "ec2da761",
+  "empresa": "Luminar loja elétrica",
+  "etapa": null,
+  "valor": 100
+ },
+ {
+  "id": "b5e8ded3-84fb-43bb-9dd4-5e1216a6732b",
+  "lead": "b5e8ded3",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 25
+ },
+ {
+  "id": "1d56ab5c-1a82-4b05-9141-421ba0dfca90",
+  "lead": "1d56ab5c",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 10
+ },
+ {
+  "id": "0e60f84b-9a40-4104-9b6f-d228ff174985",
+  "lead": "0e60f84b",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 40
+ },
+ {
+  "id": "93c4b07a-b3e5-4e7a-bb5f-6a35fbbe59ce",
+  "lead": "93c4b07a",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Desqualificado",
+  "valor": 73
+ },
+ {
+  "id": "c6369189-f94d-4ec7-87c3-17b8c6d65b09",
+  "lead": "c6369189",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 89
+ },
+ {
+  "id": "a4566a4f-10a7-42bd-9001-9e11a4dd1be4",
+  "lead": "a4566a4f",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Desqualificado",
+  "valor": 462.72
+ },
+ {
+  "id": "98ac6420-6618-4de7-92b8-cd039196e6b3",
+  "lead": "98ac6420",
+  "empresa": "Luminar loja elétrica",
+  "etapa": "Orçamento",
+  "valor": 246
+ }
+]

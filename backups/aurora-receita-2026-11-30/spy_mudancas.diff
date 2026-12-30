@@ -1,0 +1,95 @@
+diff --git a/server.ts b/server.ts
+index 0501639..6236935 100644
+--- a/server.ts
++++ b/server.ts
+@@ -39,6 +39,7 @@ import { cronAutorizado } from "./server/cronAuth.js";
+ import { lembretesNoSino } from "./server/lembretesNoSino.js";
+ import { registerEmailCampaignRoutes, mailDeTeste, marcaDaEmpresa } from "./server/emailCampaigns.js";
+ import { registerAcquisitionRoutes } from "./server/acquisition.js";
++import { registerReceitaRoutes } from "./server/receita.js";
+ import { registerAdsConversionRoutes } from "./server/adsConversions.js";
+ import { registerLoyaltyRoutes } from "./server/loyalty.js";
+ import { registerVarejoSupervisorRoutes } from "./server/varejoSupervisor.js";
+@@ -7324,6 +7325,9 @@ registerEmailCampaignRoutes(app, { requireUser, resolveRequestedTenantId, limite
+ // Métricas de aquisição (CPL, MQL, CPLQ, CAC, ROAS) por empresa.
+ registerAcquisitionRoutes(app, { requireUserOrInternalService, resolveRequestedTenantId, limiter: emailCampaignLimiter });
+ 
++// Central de Receita (as contas das telas) para a Aurora consultar.
++registerReceitaRoutes(app, { requireUserOrInternalService, resolveRequestedTenantId, fetchAllRows: fetchAllRowsPaginated });
++
+ // Conversões do CRM para a Meta (lead qualificado e compra), disparadas pelo trigger do banco.
+ registerAdsConversionRoutes(app, { supabaseService, requireUser, resolveRequestedTenantId, limiter: emailCampaignLimiter });
+ 
+diff --git a/src/lib/revenueMetrics.ts b/src/lib/revenueMetrics.ts
+index 3ac5c57..daef43a 100644
+--- a/src/lib/revenueMetrics.ts
++++ b/src/lib/revenueMetrics.ts
+@@ -1,5 +1,5 @@
+-import { parseCurrencyBR } from "./utils";
+-import { isLeadLost } from "./leadStatus";
++import { parseCurrencyBR } from "./utils.js";
++import { isLeadLost } from "./leadStatus.js";
+ 
+ /**
+  * Fonte única de verdade pras métricas financeiras/comerciais usadas em todos
+diff --git a/src/lib/sellerScope.ts b/src/lib/sellerScope.ts
+index 4c6bacb..0cebe85 100644
+--- a/src/lib/sellerScope.ts
++++ b/src/lib/sellerScope.ts
+@@ -1,4 +1,4 @@
+-import { restritoAosProprios } from "./cargosUsuario";
++import { restritoAosProprios } from "./cargosUsuario.js";
+ /**
+  * Escopo de vendedor: quem tem um cargo marcado com "Restringir aos próprios
+  * dados" (cargos.restringir_aos_proprios_dados) enxerga só o que é dele —
+diff --git a/src/lib/utils.ts b/src/lib/utils.ts
+index fabeea6..e9c05bb 100644
+--- a/src/lib/utils.ts
++++ b/src/lib/utils.ts
+@@ -1,5 +1,5 @@
+ import { type ClassValue, clsx } from "clsx";
+-import { formatBRL, lerValorPositivo } from "./dinheiro";
++import { formatBRL, lerValorPositivo } from "./dinheiro.js";
+ import { twMerge } from "tailwind-merge";
+ 
+ export function cn(...inputs: ClassValue[]) {
+diff --git a/src/pages/dashboard/revenueInsights.ts b/src/pages/dashboard/revenueInsights.ts
+index f504bf1..855cd09 100644
+--- a/src/pages/dashboard/revenueInsights.ts
++++ b/src/pages/dashboard/revenueInsights.ts
+@@ -5,16 +5,16 @@
+ // já carregado no DataContext (leads/contracts/proposals/proposalItems/
+ // products/clienteBase) — nenhuma métrica é inventada ou fixa por tenant.
+ 
+-import { parseCurrencyBR } from "../../lib/utils";
+-import { buildStagesForFunil } from "../../lib/funilStages";
+-import { FUNIS_DEFAULT } from "../settings/sections/crm/funisTypes";
+-import type { useDashboard } from "./useDashboard";
++import { parseCurrencyBR } from "../../lib/utils.js";
++import { buildStagesForFunil } from "../../lib/funilStages.js";
++import { FUNIS_DEFAULT } from "../settings/sections/crm/funisTypes.js";
+ 
+ /** Shape devolvido por useDashboard() — as 5 telas da suíte de Receita
+  * recebem isso via prop (ver CentralReceita.tsx) em vez de chamar o hook de
+  * novo, pra todas compartilharem o MESMO filtro de período (dateFrom/dateTo)
+  * já que agora vivem como abas da mesma página, não rotas separadas. */
+-export type DashboardData = ReturnType<typeof useDashboard>;
++// O tipo entra por import() para o servidor (server/receita.ts) não arrastar o hook do navegador.
++export type DashboardData = ReturnType<typeof import("./useDashboard.js").useDashboard>;
+ 
+ export function diasDesde(iso?: string | null): number {
+   if (!iso) return 0;
+diff --git a/src/pages/dashboard/vendedoresMetrics.ts b/src/pages/dashboard/vendedoresMetrics.ts
+index 6a9f5dd..9d4cfc6 100644
+--- a/src/pages/dashboard/vendedoresMetrics.ts
++++ b/src/pages/dashboard/vendedoresMetrics.ts
+@@ -1,6 +1,6 @@
+-import { parseCurrencyBR } from "../../lib/utils";
+-import { nomeConfere, normNome } from "../../lib/sellerScope";
+-import { getProposalItemMonthlyValue, getProposalItemRealValue, getProposalDiscountRatio } from "../../lib/saleCalculator";
++import { parseCurrencyBR } from "../../lib/utils.js";
++import { nomeConfere, normNome } from "../../lib/sellerScope.js";
++import { getProposalItemMonthlyValue, getProposalItemRealValue, getProposalDiscountRatio } from "../../lib/saleCalculator.js";
+ 
+ /** Números por vendedor da Central de Receita › Mapa da Receita › Vendedores.
+  *  Tudo sai dos dados reais já carregados (leads, propostas, contratos,

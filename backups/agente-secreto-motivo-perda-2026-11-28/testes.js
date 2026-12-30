@@ -1,0 +1,18 @@
+const fs = require('fs');
+const m = new Function(fs.readFileSync(__dirname + '/motivo.js', 'utf8') + '\nreturn { motivoDaFala, motivoDaConversa };')();
+let ok = 0, erro = 0;
+const t = (frase, esperado) => { const r = m.motivoDaFala(frase); if (r === esperado) ok++; else { erro++; console.log('ERRO', JSON.stringify(frase), '->', JSON.stringify(r), 'esperado', JSON.stringify(esperado)); } };
+const C = 'Escolheu um concorrente', P = 'Preço / sem orçamento', S = 'Sem interesse agora';
+['já comprei em outra loja', 'Obrigado, mas já fechei com outro', 'vou comprar em outro lugar', 'resolvi fazer com outra empresa', 'ja comprei na outra'].forEach(f => t(f, C));
+['achei muito caro', 'ta caro demais', 'Está fora do meu orçamento', 'estou sem dinheiro esse mês', 'não tenho condições', '[audio] ficou salgado pra mim'].forEach(f => t(f, P));
+['não quero, obrigado', 'Não quero', 'sem interesse', 'desisti', 'não preciso mais', 'não tenho mais interesse', 'não me mande mensagem', 'pode cancelar meu pedido', 'agora não vou comprar', 'no momento não consigo ir', 'por agora não vou fazer', 'deixa para o ano que vem', 'fica para uma próxima'].forEach(f => t(f, S));
+['não quero esse, quero o azul', 'não quero nada além disso', 'já comprei com vocês antes', 'comprei aí semana passada', 'ta caro, faz por quanto?', 'é muito caro?', 'achei caro, tem desconto no pix', 'não tenho dinheiro trocado', 'só não tenho dinheiro pra fazer reembolso', 'Agora não posso', 'agora não consigo falar', 'no momento não posso atender', 'não precisa de sacola', 'não, pode mandar', 'quanto custa', 'vou querer', 'sim', 'não', 'não consigo abrir o link', 'agora não estou em casa', 'não quero que atrase', 'cancelar não, quero manter', '[imagem recebida]', '', 'deixa para depois do almoço?', 'agora não dá pra eu ir, pode ser amanhã', 'comprei em outubro', 'fechei com você', 'vou fazer o pix no outro banco', 'o outro é muito caro? quero esse'].forEach(f => t(f, ''));
+const agora = Date.parse('2026-11-28T12:00:00Z'), msg = (h, text, sender = 'contact') => ({ sender, text, created_at: new Date(agora - h * 3600000).toISOString() });
+const c = (lista, esp) => { const r = m.motivoDaConversa(lista, agora); if (r === esp) ok++; else { erro++; console.log('ERRO conversa', JSON.stringify(lista.map(x => x.text)), '->', r, 'esperado', esp); } };
+c([msg(5, 'achei muito caro'), msg(1, 'ok obrigado')], P);
+c([msg(5, 'achei muito caro'), msg(1, 'pensei melhor, vou querer')], '');
+c([msg(5, 'sem interesse'), msg(4, 'quanto custa o outro')], '');
+c([msg(60, 'sem interesse')], '');
+c([msg(1, 'sem interesse', 'user')], '');
+c([], '');
+console.log(ok + ' ok, ' + erro + ' erros'); process.exit(erro ? 1 : 0);

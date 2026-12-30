@@ -1,0 +1,155 @@
+[
+ {
+  "id": "YHjULZeySJTpCXHO",
+  "nome": "[PLUPPEX AI OS] AURORA CORE",
+  "rel": {
+   "id": "YHjULZeySJTpCXHO",
+   "ferramenta": 0,
+   "secao": 0,
+   "fonte": 1,
+   "descricao": 1,
+   "regra": 1
+  },
+  "depois": "94fe9ea1-b0ea-4fa7-b9e9-a3f3c51ad905",
+  "publicada": "94fe9ea1-b0ea-4fa7-b9e9-a3f3c51ad905",
+  "ativa": true,
+  "nos": 380,
+  "erro": null
+ },
+ {
+  "id": "scG9UB5tGmrDa1uX",
+  "nome": "[MODELO] Aurora Core",
+  "rel": {
+   "id": "scG9UB5tGmrDa1uX",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "616a8b66-af72-43bb-ad68-51b9e79be6af",
+  "publicada": null,
+  "ativa": false,
+  "nos": 137,
+  "erro": null
+ },
+ {
+  "id": "D6uwDZyMAAUwrlxg",
+  "nome": "[To Na Pista Boliche] Aurora Core",
+  "rel": {
+   "id": "D6uwDZyMAAUwrlxg",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "7158fb56-1089-4428-bbf6-63ad174f5624",
+  "publicada": null,
+  "ativa": false,
+  "nos": 124,
+  "erro": null
+ },
+ {
+  "id": "RMLZdMidiJZi6DgP",
+  "nome": "[Negocio Fora da Curva] Aurora Core",
+  "rel": {
+   "id": "RMLZdMidiJZi6DgP",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "c5daab52-af7e-4d45-9f06-fe17b7886bec",
+  "publicada": null,
+  "ativa": false,
+  "nos": 124,
+  "erro": null
+ },
+ {
+  "id": "0og0VZFjyGdDCuDc",
+  "nome": "[Luminar loja elétrica] Aurora Core",
+  "rel": {
+   "id": "0og0VZFjyGdDCuDc",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "ec3c04f6-036c-4a5e-9139-f915ec7cc5a1",
+  "publicada": null,
+  "ativa": false,
+  "nos": 119,
+  "erro": null
+ },
+ {
+  "id": "HrCSECVbI9uxmaLu",
+  "nome": "[Girassol Corretora de Seguros] Aurora Core",
+  "rel": {
+   "id": "HrCSECVbI9uxmaLu",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "b69fe407-d01c-4509-ac8f-8a360307cf25",
+  "publicada": null,
+  "ativa": false,
+  "nos": 131,
+  "erro": null
+ },
+ {
+  "id": "9sZQ652Wa2ScE4yC",
+  "nome": "[GEPLAN Contabilidade] Aurora Core",
+  "rel": {
+   "id": "9sZQ652Wa2ScE4yC",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "ee434ebf-5524-4056-9114-d7308f328094",
+  "publicada": null,
+  "ativa": false,
+  "nos": 126,
+  "erro": null
+ },
+ {
+  "id": "7Dv8zcYYi6H54fvX",
+  "nome": "[Casa São Paulo Sports] Aurora Core",
+  "rel": {
+   "id": "7Dv8zcYYi6H54fvX",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "53bb5ee7-ec88-4dd4-ba97-75b85f50d71e",
+  "publicada": null,
+  "ativa": false,
+  "nos": 119,
+  "erro": null
+ },
+ {
+  "id": "GtS2Ycd51s846FVA",
+  "nome": "[Anaom] Aurora Core",
+  "rel": {
+   "id": "GtS2Ycd51s846FVA",
+   "ferramenta": 1,
+   "secao": 1,
+   "fonte": 0,
+   "descricao": 0,
+   "regra": 1
+  },
+  "depois": "33f08568-a12c-4901-9c18-ff661cb545b0",
+  "publicada": null,
+  "ativa": false,
+  "nos": 131,
+  "erro": null
+ }
+]

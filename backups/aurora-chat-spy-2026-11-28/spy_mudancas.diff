@@ -1,0 +1,288 @@
+diff --git a/.env.example b/.env.example
+index 7bb1255..ea11472 100644
+--- a/.env.example
++++ b/.env.example
+@@ -35,8 +35,9 @@ SPY_FORM_TENANT_ID="<uuid-do-tenant-no-supabase>"
+ SPY_FORM_CLIENT_ID="<id-do-cliente-na-tabela-clientes>"
+ SPY_CORS_ORIGIN="https://seudominio.com,http://localhost:5173"
+ 
+-# AURORA_WEBHOOK_URL — URL do webhook de chat da Aurora (workflow AURORA CORE no n8n).
+-# Só o backend (server.ts) chama essa URL, nunca o navegador. Usada por POST /api/ai/aurora-chat.
++# AURORA_WEBHOOK_URL — endereço da Aurora no n8n. Só o backend (server.ts) usa, nunca o navegador.
++# POST /api/ai/aurora-chat chama /webhook/aurora-spy-chat nesse mesmo servidor; para apontar para
++# outro endereço, defina AURORA_SPY_WEBHOOK_URL.
+ AURORA_WEBHOOK_URL="https://your-n8n-instance/webhook/your-webhook-id/chat"
+ 
+ # REDIS_URL — Redis-SPY (cache/aceleração, nunca fonte de verdade; ver
+diff --git a/docs/ENVIRONMENT.md b/docs/ENVIRONMENT.md
+index 07e6618..e010677 100644
+--- a/docs/ENVIRONMENT.md
++++ b/docs/ENVIRONMENT.md
+@@ -34,7 +34,7 @@ Qualquer variável prefixada com `VITE_` é embutida em texto plano no bundle JS
+ | `PLUGGY_WEBHOOK_SECRET` | Segredo que **nós** inventamos (ex.: `openssl rand -hex 32`). Ao ativar a atualização automática (Conciliação → "Ativar atualização automática", só master), o webhook é registrado no Pluggy com o cabeçalho `x-spy-webhook-secret: <esse valor>`, e o servidor recusa (401) qualquer chamada sem ele. Funciona na Vercel, onde o corpo bruto não existe. Sem ele, o webhook não aceita ninguém. Exige `PUBLIC_APP_URL` com https público. |
+ | `PLUGGY_SIGNING_SECRET` | Opcional. Signing secret da aplicação no Pluggy (`X-Pluggy-Signature`): quando definido e o corpo bruto está disponível, a assinatura é conferida também. Na Vercel o corpo já chega interpretado, então lá só vale o cabeçalho secreto acima. |
+ | `PLUGGY_SANDBOX` | `true` mostra os conectores de teste (sandbox) no widget. Deixe desligado em produção. |
+-| `AURORA_WEBHOOK_URL` | URL do webhook n8n da Aurora. Só o backend a conhece — ver [WEBHOOKS.md](WEBHOOKS.md#aurora-chat--n8n). |
++| `AURORA_WEBHOOK_URL` | Servidor do n8n da Aurora; o chat vai para `/webhook/aurora-spy-chat` nele (ou para `AURORA_SPY_WEBHOOK_URL`, se definida). Só o backend a conhece — ver [WEBHOOKS.md](WEBHOOKS.md#aurora-chat--n8n). |
+ 
+ ## Achado desta auditoria: chaves reais no histórico do git
+ 
+diff --git a/docs/WEBHOOKS.md b/docs/WEBHOOKS.md
+index 8b7f221..4f30361 100644
+--- a/docs/WEBHOOKS.md
++++ b/docs/WEBHOOKS.md
+@@ -5,7 +5,7 @@
+ ## Saída (o sistema chama webhooks externos)
+ 
+ ### Aurora chat → n8n
+-`POST /api/ai/aurora-chat` (`server.ts`, `requireUser`) recebe a mensagem do usuário e repassa pro webhook do n8n configurado em `AURORA_WEBHOOK_URL` (variável só de servidor, nunca `VITE_`-prefixada). **A URL do webhook nunca chega ao navegador** — o frontend só fala com `/api/ai/aurora-chat`, e é o backend quem conhece e chama a URL real. Isso evita que a URL do n8n (que normalmente não tem autenticação própria forte) fique exposta no bundle do cliente.
++`POST /api/ai/aurora-chat` (`server.ts`, `requireUser`) repassa a mensagem, junto com o token de login do usuário (`Authorization`), pro workflow n8n `[PLUPPEX AI OS] Aurora - Chat do SPY`. O endereço vem de `AURORA_SPY_WEBHOOK_URL` ou, sem ela, de `/webhook/aurora-spy-chat` no mesmo servidor de `AURORA_WEBHOOK_URL` (`server/auroraWebhook.ts`). **A URL nunca chega ao navegador.** O n8n confere o token no Supabase e decide sozinho quem é a pessoa, a empresa e o nível dela: administrador usa a Aurora completa, os demais só os próprios dados, e empresa sem Aurora recebe "ainda não está disponível". O chat público antigo continua fechado.
+ 
+ ### Rodízio de leads ("Julia") → n8n
+ Automação externa (n8n) que lê/escreve em `julia_interaction_log`/`julia_round_robin_state` usando `service_role` (não passa pelo `server.ts`, não é uma rota HTTP deste repo). RLS dessas tabelas não afeta `service_role` (que sempre ignora RLS) — o isolamento por tenant nelas existe pra proteger contra acesso via `anon`/`authenticated`, não contra a própria automação. Ver [DATABASE_SECURITY.md](DATABASE_SECURITY.md).
+diff --git a/server.ts b/server.ts
+index 212cbfa..5219f86 100644
+--- a/server.ts
++++ b/server.ts
+@@ -15,6 +15,7 @@ import { GoogleGenAI, Type } from "@google/genai";
+ import { createClient } from "@supabase/supabase-js";
+ import { randomUUID, randomBytes, createHash, timingSafeEqual } from "crypto";
+ import axios from "axios";
++import { urlDoChatDaAurora } from "./server/auroraWebhook.js";
+ import { mensagemDeGrupo, rotearMensagemDeGrupo, idDoGrupo } from "./server/gruposAgenteSecreto.js";
+ import { registerRadarGruposRoutes } from "./server/radarGruposMonitorados.js";
+ import { registrarWebhookWhatsAppOficial, registrarRotasWhatsAppOficial, enviarTextoOficial } from "./server/whatsappOficial.js";
+@@ -4577,62 +4578,23 @@ app.post("/api/radar/sincronizar", requireUser, requireMaster, async (_req: any,
+ });
+ 
+ app.post("/api/ai/aurora-chat", requireUser, async (req: any, res: any) => {
+-  const { message, sessionId: clientSessionId } = req.body ?? {};
++  const { message, sessionId } = req.body ?? {};
+   if (!message?.trim()) return res.status(400).json({ error: "Mensagem vazia." });
+ 
+-  const webhookUrl = process.env.AURORA_WEBHOOK_URL;
++  const webhookUrl = urlDoChatDaAurora();
+   if (!webhookUrl) return res.status(503).json({ error: "Aurora não está configurada neste ambiente." });
+ 
+-  // Este endpoint atende dois chamadores diferentes com a mesma Aurora (n8n AURORA CORE):
+-  //   1) o widget da Aurora (AuroraWidget.tsx) — liberado pra qualquer empresa com o módulo
+-  //      "aurora" ativo (Layout.tsx), não só G-Tech. Cada usuário ganha sua própria sessão de
+-  //      memória (aurora-user-<id>), isolada das outras empresas; o master/G-Tech mantém a
+-  //      sessão pessoal histórica ("aurora-gustavo-principal") por compatibilidade com o que já
+-  //      estava configurado no workflow. tenantId/tenantName/isMaster vão no payload pro workflow
+-  //      do n8n rotear as ferramentas de escrita (calendário/WhatsApp) pra credencial da empresa
+-  //      certa — essa parametrização está sendo feita no n8n em paralelo a esta mudança.
+-  //   2) o copilot de reunião (ReuniaoRoom.tsx / useAuroraMeetingPresence.ts) — manda um
+-  //      sessionId próprio por reunião (`aurora-reuniao-<reuniaoId>`), disponível a qualquer
+-  //      closer autenticado. Antes de usar esse reuniaoId pra montar a chave de memória, valida
+-  //      que a reunião existe pro tenant do chamador — via req.supabase (client escopado ao JWT,
+-  //      sujeito à RLS da Fase 1), então um reuniaoId de outro tenant simplesmente não aparece.
+-  let sessionId: string;
+-  let tenantId: string | null = null;
+-  let tenantName: string | null = null;
+-  let isMasterCaller = false;
+-
+-  const meetingMatch = typeof clientSessionId === "string" ? clientSessionId.match(/^aurora-reuniao-(.+)$/) : null;
+-  if (meetingMatch) {
+-    const { data: reuniao, error: reuniaoError } = await req.supabase
+-      .from("reunioes").select("id").eq("id", meetingMatch[1]).maybeSingle();
+-    if (reuniaoError || !reuniao) {
+-      return res.status(403).json({ error: "Reunião não encontrada ou sem permissão de acesso." });
+-    }
+-    sessionId = clientSessionId;
+-  } else {
+-    const { data: caller, error: callerError } = await req.supabase
+-      .from("users").select("is_master, tenant_id, tenants(name)").eq("id", req.user.id).maybeSingle();
+-    if (callerError || !caller) {
+-      return res.status(403).json({ error: "Não foi possível identificar o usuário." });
+-    }
+-    isMasterCaller = !!caller.is_master;
+-    tenantId = caller.tenant_id ?? null;
+-    tenantName = (caller as any).tenants?.name ?? null;
+-    // A chave de memória do agente é sempre derivada do usuário autenticado; um sessionId
+-    // enviado pelo cliente (fora do caso aurora-reuniao-*, validado acima por RLS) é ignorado
+-    // para ninguém endereçar a memória de outro usuário ou do master.
+-    sessionId = isMasterCaller
+-      ? "aurora-gustavo-principal"
+-      : `aurora-user-${req.user.id}`;
+-  }
+-
++  // Atende o balão da Aurora (AuroraWidget.tsx) e o copiloto de reunião (sessionId `aurora-reuniao-<id>`).
++  // Vai só o token de login: o n8n confere no Supabase quem é a pessoa, a empresa e o nível dela, separa a memória
++  // por usuário e só aceita a reunião que ela enxerga. Nada de identidade vinda do navegador é repassado.
+   try {
+     const { data } = await axios.post(
+       webhookUrl,
+-      { action: "sendMessage", sessionId, chatInput: message, tenantId, tenantName, isMaster: isMasterCaller },
++      { chatInput: message, sessionId: typeof sessionId === "string" ? sessionId : undefined },
+       // 55 s: abaixo do maxDuration de 60 s da função (vercel.json), pra responder com mensagem clara em vez de a Vercel cortar a conexão.
+-      { timeout: 55000 }
++      { timeout: 55000, headers: { Authorization: String(req.headers.authorization) } }
+     );
++    if (data?.error) return res.status(403).json({ error: data.error });
+     return res.json({ output: data?.output ?? "", audioBase64: data?.audioBase64 ?? null });
+   } catch (err: any) {
+     console.error("[Aurora Chat]", err?.response?.data ?? err?.message);
+diff --git a/src/components/ui/AuroraWidget.tsx b/src/components/ui/AuroraWidget.tsx
+index dc6145b..c62f13e 100644
+--- a/src/components/ui/AuroraWidget.tsx
++++ b/src/components/ui/AuroraWidget.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useMemo, useRef, useState } from "react";
+-import { X, Send, Mic, Square } from "lucide-react";
++import { X, Send, Mic, Square, Eraser } from "lucide-react";
+ import { cn } from "../../lib/utils";
+ import { apiFetch } from "../../lib/apiClient";
+ import { AuroraCore } from "./auroraCore/AuroraCore";
+@@ -9,6 +9,7 @@ import { AuroraTokenMeter } from "./AuroraTokenMeter";
+ import { useAuroraTokenUsage } from "../../hooks/useAuroraTokenUsage";
+ import { useAuth } from "../../contexts/AuthContext";
+ import { useDraggableFab } from "../../hooks/useDraggableFab";
++import { ATALHOS_AURORA, saudacaoDaAurora, trechosDaResposta } from "../../lib/auroraChat";
+ 
+ interface AuroraMessage {
+   id: string;
+@@ -17,22 +18,14 @@ interface AuroraMessage {
+ }
+ 
+ function buildGreeting(userName?: string | null): AuroraMessage {
+-  const firstName = userName?.trim().split(/\s+/)[0];
+-  return {
+-    id: "greeting",
+-    role: "aurora",
+-    text: `Olá${firstName ? `, ${firstName}` : ""}. Sou a Aurora. Pode falar ou digitar — pergunte sobre a diretoria, agenda, Spotify, WhatsApp ou o S.P.Y..`,
+-  };
++  return { id: "greeting", role: "aurora", text: saudacaoDaAurora(userName) };
+ }
+ 
+ /**
+- * Balão de chat flutuante global com a Aurora (assistente do G-TECH AI OS), embutido no S.P.Y..
+- * Só renderizado para usuários master (ver Layout.tsx) — a Aurora atende só Gustavo/G-TECH,
+- * com ferramentas de escrita reais escopadas ao tenant da G-TECH, então não faz sentido (e não
+- * é seguro) mostrá-la para usuários de outros tenants do S.P.Y..
++ * Balão de chat flutuante da Aurora, em todas as telas das empresas com o módulo "aurora" ativo (ver Layout.tsx).
+  *
+- * Fala com POST /api/ai/aurora-chat (server.ts), que faz o proxy autenticado até o webhook do
+- * Chat Trigger da Aurora no n8n — a URL do webhook nunca chega até este componente.
++ * Fala com POST /api/ai/aurora-chat (server.ts), que repassa a mensagem com o token de login ao n8n. Quem decide
++ * quem é a pessoa e o que ela pode ver é o n8n, a partir desse token — o endereço dele nunca chega ao navegador.
+  */
+ export function AuroraWidget() {
+   const [isOpen, setIsOpen] = useState(false);
+@@ -99,6 +92,12 @@ export function AuroraWidget() {
+     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: "smooth" });
+   }, [messages, loading]);
+ 
++  // Trocou o usuário logado: a conversa da tela não passa de uma pessoa para outra.
++  useEffect(() => {
++    setMessages([]);
++    setError(null);
++  }, [user?.id]);
++
+   // Saudação local (nunca enviada à Aurora) na primeira vez que o painel abre vazio — pra não
+   // começar em branco.
+   useEffect(() => {
+@@ -153,6 +152,17 @@ export function AuroraWidget() {
+             </div>
+             <div className="flex items-center gap-2">
+               <AuroraTokenMeter />
++              {messages.length > 1 && (
++                <button
++                  onClick={() => { setMessages([]); setError(null); }}
++                  disabled={loading}
++                  title="Limpar a conversa da tela"
++                  aria-label="Limpar a conversa da tela"
++                  className="p-1.5 bg-white/[0.03] hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-all disabled:opacity-30"
++                >
++                  <Eraser className="w-3.5 h-3.5" />
++                </button>
++              )}
+               <button
+                 onClick={() => setIsOpen(false)}
+                 className="p-1.5 bg-white/[0.03] hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-all"
+@@ -169,17 +179,33 @@ export function AuroraWidget() {
+               <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                 <div
+                   className={cn(
+-                    "max-w-[85%] px-3 py-2 rounded-xl text-[11px] leading-relaxed whitespace-pre-wrap",
++                    "max-w-[85%] px-3 py-2 rounded-xl text-[13px] leading-relaxed whitespace-pre-wrap break-words",
+                     m.role === "user"
+                       ? "bg-violet-600 text-white rounded-br-sm"
+                       : "bg-white/[0.04] border border-white/[0.06] text-slate-200 rounded-bl-sm"
+                   )}
+                 >
+-                  {m.text}
++                  {m.role === "user"
++                    ? m.text
++                    : trechosDaResposta(m.text).map((t, i) => (t.negrito ? <strong key={i}>{t.texto}</strong> : <span key={i}>{t.texto}</span>))}
+                 </div>
+               </div>
+             ))}
+ 
++            {messages.length === 1 && !loading && (
++              <div className="flex flex-wrap gap-1.5 pt-1">
++                {ATALHOS_AURORA.map((atalho) => (
++                  <button
++                    key={atalho}
++                    onClick={() => send(atalho)}
++                    className="px-3 py-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 text-[12px] text-slate-200 hover:bg-violet-500/20 transition-all"
++                  >
++                    {atalho}
++                  </button>
++                ))}
++              </div>
++            )}
++
+             {loading && (
+               <div className="flex justify-start">
+                 <div className="bg-white/[0.04] border border-white/[0.06] rounded-xl rounded-bl-sm px-3 py-2.5 flex items-center gap-1.5">
+@@ -199,7 +225,7 @@ export function AuroraWidget() {
+ 
+             {error && (
+               <div className="mx-1 p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl">
+-                <p className="text-[10px] text-rose-400 leading-relaxed">{error}</p>
++                <p className="text-[12px] text-rose-400 leading-relaxed">{error}</p>
+               </div>
+             )}
+           </div>
+@@ -219,8 +245,8 @@ export function AuroraWidget() {
+                 onKeyDown={handleKeyDown}
+                 disabled={loading}
+                 rows={1}
+-                placeholder="Fale ou digite pra Aurora..."
+-                className="flex-1 resize-none bg-white/[0.03] border border-white/[0.08] rounded-xl px-3 py-2.5 text-[11px] text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 disabled:opacity-50"
++                placeholder="Pergunte à Aurora..."
++                className="flex-1 resize-none bg-white/[0.03] border border-white/[0.08] rounded-xl px-3 py-2.5 text-[13px] text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 disabled:opacity-50"
+               />
+               {voice.isVoiceInputSupported() && (
+                 <button
+diff --git a/src/pages/reunioes/ReuniaoRoom.tsx b/src/pages/reunioes/ReuniaoRoom.tsx
+index f36d262..2fba1db 100644
+--- a/src/pages/reunioes/ReuniaoRoom.tsx
++++ b/src/pages/reunioes/ReuniaoRoom.tsx
+@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
+ import { useParams, useNavigate } from "react-router-dom";
+ import { useData } from "../../contexts/DataContext";
+ import { useAuth } from "../../contexts/AuthContext";
++import { primeiroNome } from "../../lib/auroraChat";
+ import { JitsiEmbed, isJitsiLink, jitsiRoomName } from "../../components/ui/JitsiEmbed";
+ import { AuroraJitsiVoice } from "../../components/ui/AuroraJitsiVoice";
+ import { Button } from "../../components/ui/button";
+@@ -217,7 +218,7 @@ export default function ReuniaoRoom() {
+     const contextoLead = leadContext.name
+       ? `Cliente/Lead: ${leadContext.name}${leadContext.company ? ` (${leadContext.company})` : ""}${lead?.id ? ` | lead_id: ${lead.id}` : ""}\n`
+       : "";
+-    // Autorização explícita do Gustavo pra esta ação específica (clicar neste botão É a
++    // Autorização explícita de quem clicou pra esta ação específica (clicar neste botão É a
+     // confirmação) — por isso, diferente de uma conversa normal, aqui ela pode de fato criar/
+     // atualizar o lead e as tarefas, não só sugerir em texto.
+     const message = `Aurora, esta é uma reunião que acabei de ter — analise e já registre o que for relevante no S.P.Y..\n\n${contextoLead}${reuniao.pauta ? `Pauta: ${reuniao.pauta}\n` : ""}\nTranscrição da reunião:\n"""\n${transcript}\n"""\n\nMe dê um resumo objetivo, os problemas ou erros que você identificou, e as soluções que recomenda. Além disso, você está autorizada a agir diretamente a partir desta reunião — sem precisar de outra confirmação minha nesta conversa: se o lead ainda não existe, cadastre-o; se existir, atualize status/próxima ação; e crie as tarefas e atividades que fizerem sentido a partir do que foi discutido. Se você identificar que falta uma funcionalidade/ferramenta pra atender isso, registre um projeto real no módulo Dev do S.P.Y. (com uma estimativa de valor quando o escopo permitir) e as tarefas de sprint que fizerem sentido. Me diga no final exatamente o que você registrou de verdade.`;
+@@ -246,7 +247,7 @@ export default function ReuniaoRoom() {
+             method: "POST",
+             headers: { "Content-Type": "application/json" },
+             body: JSON.stringify({
+-              message: `Com base no que você acabou de analisar e registrar nesta mesma conversa, o Gustavo está te chamando pra participar da reunião agora, com o cliente presente na call. Diga em voz alta, agora, algo que agregue à conversa (um resumo rápido, uma sugestão, uma resposta a um ponto em aberto, ou uma mensagem apropriada pro momento). Sua resposta TEM que ser exatamente e somente o que você vai falar — nada de pontuação de lead, análises internas de Vendas ou qualquer coisa que não deveria ser dita na frente do cliente.`,
++              message: `Com base no que você acabou de analisar e registrar nesta mesma conversa, ${primeiroNome(user?.name) || "o responsável pela reunião"} está te chamando pra participar da reunião agora, com o cliente presente na call. Diga em voz alta, agora, algo que agregue à conversa (um resumo rápido, uma sugestão, uma resposta a um ponto em aberto, ou uma mensagem apropriada pro momento). Sua resposta TEM que ser exatamente e somente o que você vai falar — nada de pontuação de lead, análises internas de Vendas ou qualquer coisa que não deveria ser dita na frente do cliente.`,
+               sessionId: meetingSessionId,
+             }),
+           });

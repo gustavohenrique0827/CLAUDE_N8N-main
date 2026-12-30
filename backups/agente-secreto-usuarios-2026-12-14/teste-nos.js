@@ -1,0 +1,12 @@
+const fs = require('fs');
+const roda = (arq, nos, entrada) => new Function('$', '$input', fs.readFileSync(__dirname + '/' + arq, 'utf8'))(n => ({ first: () => ({ json: nos[n][0] }), all: () => nos[n].map(json => ({ json })) }), { first: () => ({ json: entrada }) });
+const spy = '27ef95ee-84dd-499e-9f25-cd9baecb5fe4';
+const nos = { 'Consolidar Contato': [{ tenant_id: spy }], 'Buscar Mensagens Recentes': [{ sender: 'contact', text: 'somos 5 vendedores', created_at: '2026-01-02' }] };
+const m = roda('montar.js', nos, { id: 'L1' });
+const outra = roda('montar.js', { ...nos, 'Consolidar Contato': [{ tenant_id: 'x' }] }, { id: 'L1' });
+const alvo = { 'Montar Usuarios do Lead': [m[0].json] };
+const novo = roda('juntar.js', alvo, { id: 'L1', customFields: { comprovantes: [1] } });
+const manual = roda('juntar.js', alvo, { id: 'L1', customFields: { qtd_usuarios: 3 } });
+const atualiza = roda('juntar.js', alvo, { id: 'L1', customFields: { qtd_usuarios: 3, qtd_usuarios_origem: 'assessor' } });
+const ok = m[0].json.qtd === 5 && outra.length === 0 && novo[0].json.customFields.comprovantes.length === 1 && novo[0].json.customFields.qtd_usuarios === 5 && manual.length === 0 && atualiza[0].json.customFields.qtd_usuarios === 5;
+console.log(ok ? 'nos ok' : 'FALHOU'); process.exit(ok ? 0 : 1);

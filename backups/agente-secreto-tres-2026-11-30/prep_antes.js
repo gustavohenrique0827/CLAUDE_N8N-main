@@ -1,0 +1,12 @@
+const r = $input.first().json;
+const texto = r.texto_imagem || '';
+const ok = /^COMPROVANTE DE PAGAMENTO/.test(texto);
+const b64 = (() => { try { return $('Preparar Analise Imagem').first().json.imagemBase64 || ''; } catch (e) { return ''; } })();
+if (!ok || !b64) return [{ json: { texto_imagem: texto, comp_path: '' } }];
+const p = $('Extrair Payload e Direcao').first().json;
+const mime = String(p.mimetype || 'image/jpeg').split(';')[0];
+const ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'jpg';
+const id = String(p.message_id || Date.now()).replace(/[^A-Za-z0-9_-]/g, '').slice(-60) || String(Date.now());
+const path = p.tenant_id + '/comprovantes/' + id + '.' + ext;
+const bin = await this.helpers.prepareBinaryData(Buffer.from(b64, 'base64'), id + '.' + ext, mime);
+return [{ json: { texto_imagem: texto, comp_path: path, comp_mime: mime }, binary: { data: bin } }];

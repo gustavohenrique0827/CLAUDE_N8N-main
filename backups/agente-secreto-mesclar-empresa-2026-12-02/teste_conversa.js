@@ -1,0 +1,17 @@
+const code=require('fs').readFileSync(__dirname+'/detectar_conversa.js','utf8');
+const E=['Casa São Paulo Sports','LocServ','Luminar loja elétrica','To Na Pista Boliche','GIRASSOL CORRETORA DE SEGUROS','Negocio Fora da Curva','Anaom','SPY | IA'].map((name,i)=>({id:'e'+i,name}));
+const run=(text,sender='contact')=>{const d={'Consolidar Contato':[{tenant_id:'27ef95ee-84dd-499e-9f25-cd9baecb5fe4'}],'Empresas Clientes':E,'Buscar Mensagens Recentes':[{sender,text}]};
+const $=n=>({first:()=>({json:d[n][0]}),all:()=>d[n].map(json=>({json}))});return new Function('$',code)($)[0]?.json.empresa||null;};
+let f=0;const t=(x,e,s)=>{const r=run(x,s);if(r!==e){f++;console.log('FALHA',x,r)}else console.log('ok',x,'->',r)};
+t('Oi, sou da Casa São Paulo','Casa São Paulo Sports');
+t('Aqui é o Pedro da Locserv','LocServ');
+t('boa tarde, trabalho na Luminar','Luminar loja elétrica');
+t('Sou vendedora da Girassol','GIRASSOL CORRETORA DE SEGUROS');
+t('falo do To Na Pista','To Na Pista Boliche');
+t('aqui é da loc serv','LocServ');
+t('Não sou da Luminar',null);
+t('Comprei na Casa São Paulo ontem',null);
+t('Vocês atendem a Luminar?',null);
+t('Moro perto da casa de São Paulo',null);
+t('sou da Casa São Paulo',null,'user');
+console.log(f+' falhas');

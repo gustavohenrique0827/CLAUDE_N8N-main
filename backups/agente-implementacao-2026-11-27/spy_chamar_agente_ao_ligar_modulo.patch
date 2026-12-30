@@ -1,0 +1,381 @@
+diff --git a/server.ts b/server.ts
+index a1f6568..7e6aab6 100644
+--- a/server.ts
++++ b/server.ts
+@@ -73,6 +73,7 @@ import { provisionTenantForImplementation } from "./server/implementationProvisi
+ import { friendlyAuthCreateError } from "./server/authErrors.js";
+ import { ensureAdminColaborador } from "./server/tenantAdminColaborador.js";
+ import { agentesDoTenant } from "./server/agentesDoCliente.js";
++import { acionarAgentesDoCliente } from "./server/agentesImplementacao.js";
+ import { sessoesModelo } from "./server/agenteSecretoModelo.js";
+ import { validarMidiaSaida, rotuloHistorico } from "./server/chatMediaSaida.js";
+ import { gravarRetratosRadar } from "./server/radarSnapshots.js";
+@@ -639,7 +640,10 @@ app.use("/api/leads", aiLimiter);
+ // SaaS (cobrança, teto de IA, LGPD) — ver server/saas.ts. O gate roda antes das rotas de IA:
+ // tenant suspenso => 402; teto mensal de tokens estourado => 429; tokens consumidos são
+ // contabilizados em ai_usage_log (Gemini via wrapper, Groq em callGroq).
++// Módulo com agente ligado numa empresa que já existe: chama o agente de implementação (ver server/agentesImplementacao.ts).
++const acionarAgentes = (tenantId: string) => acionarAgentesDoCliente({ db: supabaseService, tenantRaiz: "27ef95ee-84dd-499e-9f25-cd9baecb5fe4" }, tenantId);
+ const saas = createSaas({
++  acionarAgentes,
+   situacao: (tenantId: string) => situacaoEmpresa.daEmpresa(tenantId),
+   requireUser, requireMaster, supabase, supabaseService, supabaseUrl, supabaseKey,
+   createUserClient: (token: string) => createClient(supabaseUrl, supabaseKey, { global: { headers: { Authorization: `Bearer ${token}` } } }),
+@@ -653,7 +657,7 @@ app.use("/api/billing", saas.billingRouter);
+ app.use("/api/lgpd", saas.lgpdRouter);
+ app.use("/api/pluggy", createPluggyRouter({ requireUser, requireMaster, resolveRequestedTenantId, supabaseService }));
+ app.use("/api/checkout", createCheckoutRouter({
+-  requireUser, requireMaster, supabaseService, provisionPlan: saas.provisionPlan,
++  requireUser, requireMaster, supabaseService, provisionPlan: saas.provisionPlan, acionarAgentes,
+   publicAppUrl: (process.env.PUBLIC_APP_URL || "http://localhost:3002").replace(/\/+$/, ""),
+ }));
+ app.use("/api/ai", aiLimiter);
+@@ -5526,6 +5530,13 @@ app.post("/api/admin/tenant-user/:userId/credentials", requireUser, requireMaste
+  * de confirmação (que além de desnecessário aqui, saía com o link apontando
+  * para a Site URL configurada no Supabase, não para o domínio do S.P.Y.).
+  */
++app.post("/api/admin/tenant/:tenantId/agentes", requireUser, requireMaster, async (req: any, res) => {
++  const tenantId = String(req.params.tenantId || "");
++  if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return res.status(400).json({ error: "tenantId inválido." });
++  if (!supabaseService) return res.status(503).json({ error: "Service role não configurada." });
++  res.json(await acionarAgentes(tenantId));
++});
++
+ app.post("/api/admin/tenant", requireUser, requireMaster, async (req: any, res) => {
+   if (!supabaseService) return res.status(503).json({ error: "SUPABASE_SERVICE_ROLE_KEY não configurada no servidor." });
+ 
+diff --git a/server/agentesImplementacao.ts b/server/agentesImplementacao.ts
+new file mode 100644
+index 0000000..b98064e
+--- /dev/null
++++ b/server/agentesImplementacao.ts
+@@ -0,0 +1,66 @@
++/**
++ * Chama o agente de implementação (n8n) para uma empresa que JÁ existe, quando um módulo com agente é ligado
++ * depois do cadastro. O agente lê os módulos no banco e cria só o que falta (chamar de novo não duplica).
++ * Não manda telefone: assim ninguém recebe mensagem de boas-vindas.
++ */
++import { modulosDeAgenteLigados } from "../src/lib/modulosDeAgente.js";
++import { agentesDoCliente } from "./agentesDoCliente.js";
++
++type Db = any;
++const WEBHOOK_DEFAULT = "https://n8n.spycrm.com.br/webhook/spy-agente-implementacao-tenant-criado";
++const CHAVE = "agentes_chamada";
++/** Intervalo mínimo entre chamadas da mesma empresa: duas execuções simultâneas poderiam copiar o mesmo agente duas vezes. */
++export const INTERVALO_MS = 30_000;
++
++export type ResultadoAgentes =
++  | { status: "acionado"; modulos: string[] }
++  | { status: "aguarde"; segundos: number }
++  | { status: "ignorado"; motivo: string }
++  | { status: "falhou"; motivo: string };
++
++export interface AcionarDeps {
++  db: Db;
++  /** Empresa dona do sistema: os agentes dela são os originais, nunca copiados. */
++  tenantRaiz: string;
++  fetchImpl?: typeof fetch;
++  env?: Record<string, string | undefined>;
++  agora?: () => number;
++}
++
++export async function acionarAgentesDoCliente(deps: AcionarDeps, tenantId: string): Promise<ResultadoAgentes> {
++  const env = deps.env ?? process.env;
++  const agora = deps.agora ?? Date.now;
++  try {
++    if (tenantId === deps.tenantRaiz) return { status: "ignorado", motivo: "empresa dona do sistema" };
++    const { data: empresa, error } = await deps.db.from("tenants").select("id, name, modules").eq("id", tenantId).maybeSingle();
++    if (error || !empresa) return { status: "falhou", motivo: "Empresa não encontrada." };
++    const modulos = modulosDeAgenteLigados(empresa.modules);
++    if (!modulos.length) return { status: "ignorado", motivo: "nenhum módulo com agente ligado" };
++    const segredo = env.SPY_IMPLEMENTACAO_WEBHOOK_SECRET;
++    if (!segredo) return { status: "falhou", motivo: "SPY_IMPLEMENTACAO_WEBHOOK_SECRET não configurada no servidor." };
++
++    const { data: ultima } = await deps.db.from("app_settings").select("value").eq("tenant_id", tenantId).eq("key", CHAVE).maybeSingle();
++    const passou = agora() - Date.parse(String(ultima?.value?.em || ""));
++    if (passou >= 0 && passou < INTERVALO_MS) return { status: "aguarde", segundos: Math.ceil((INTERVALO_MS - passou) / 1000) };
++    const marcar = (em: string | null) => deps.db.from("app_settings").upsert({ tenant_id: tenantId, key: CHAVE, value: { em } }, { onConflict: "tenant_id,key" });
++    await marcar(new Date(agora()).toISOString());
++
++    const ac = new AbortController();
++    const timer = setTimeout(() => ac.abort(), 6000);
++    let motivo = "";
++    try {
++      const r = await (deps.fetchImpl ?? fetch)(env.SPY_IMPLEMENTACAO_WEBHOOK_URL || WEBHOOK_DEFAULT, {
++        method: "POST", headers: { "Content-Type": "application/json", "X-Webhook-Secret": segredo }, signal: ac.signal,
++        body: JSON.stringify({ tenant_id: tenantId, company: String(empresa.name || "").trim(), email: "", phone: "", implementation_id: "", agentes: agentesDoCliente(empresa.modules) }),
++      });
++      if (!r.ok) motivo = `O agente de implementação respondeu HTTP ${r.status}.`;
++    } catch (e: any) {
++      motivo = e?.name === "AbortError" ? "O agente de implementação não respondeu em 6 segundos." : "Falha ao chamar o agente de implementação.";
++    } finally { clearTimeout(timer); }
++    if (motivo) { await marcar(null); return { status: "falhou", motivo }; } // libera para tentar de novo
++    return { status: "acionado", modulos };
++  } catch (e: any) {
++    console.error("[agentes-implementacao]", e?.message);
++    return { status: "falhou", motivo: "Erro ao acionar os agentes." };
++  }
++}
+diff --git a/server/checkout.ts b/server/checkout.ts
+index 9193992..988cd78 100644
+--- a/server/checkout.ts
++++ b/server/checkout.ts
+@@ -20,6 +20,7 @@ import { agentesDoTenant } from "./agentesDoCliente.js";
+ import { upsertLead, atualizarLeadPorId } from "./leadUpsert.js";
+ import { notificationEmail, type NotificationKind } from "./emailTemplates.js";
+ import { whatsappUrl, formatPhoneBR } from "./emailNotify.js";
++import { modulosDeAgenteNovos } from "../src/lib/modulosDeAgente.js";
+ 
+ type Deps = {
+   requireUser: (req: any, res: Response, next: NextFunction) => any;
+@@ -27,6 +28,8 @@ type Deps = {
+   supabaseService: SupabaseClient | null;
+   provisionPlan: (tenantId: string, planId: string, by?: string) => Promise<{ planCode: string; status: string }>;
+   publicAppUrl: string;
++  /** Cria os agentes do n8n quando uma renovação/troca de plano liga um módulo novo. */
++  acionarAgentes?: (tenantId: string) => Promise<unknown>;
+ };
+ 
+ // ── Pix (BR Code estatico com valor) ────────────────────────────────────────
+@@ -98,7 +101,7 @@ const usuarioInativo = (u: any) => !!u && (u.active === false || !!u.deleted_at)
+ /** Varios destinatarios no mesmo campo (separados por virgula, ponto e virgula ou espaco). */
+ const destinatarios = (raw: unknown): string[] => [...new Set(String(raw || "").split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e)))].slice(0, 6);
+ 
+-export function createCheckoutRouter({ requireUser, requireMaster, supabaseService: db, provisionPlan, publicAppUrl }: Deps) {
++export function createCheckoutRouter({ requireUser, requireMaster, supabaseService: db, provisionPlan, publicAppUrl, acionarAgentes: acionarModulosNovos }: Deps) {
+   const router = Router();
+ 
+   /** Avisos internos no mesmo modelo dos avisos do S.P.Y. (financeiro/comercial). Nunca lança; espera no máximo 8s. */
+@@ -314,7 +317,16 @@ export function createCheckoutRouter({ requireUser, requireMaster, supabaseServi
+       if (o.plan_id) {
+         const { data: sub } = await db!.from("tenant_subscriptions").select("status,plan_id,current_period_end").eq("tenant_id", tenantId).maybeSingle();
+         const precisaPlano = !reuse || !sub || sub.plan_id !== o.plan_id || ["canceled", "suspended"].includes(sub.status);
+-        if (precisaPlano) await provisionPlan(tenantId, o.plan_id, by || undefined);
++        if (precisaPlano) {
++          // Cliente que já existia: se o plano ligar um módulo novo, cria o agente dele (a empresa nova é tratada adiante).
++          const modulos = async () => (await db!.from("tenants").select("modules").eq("id", tenantId!).maybeSingle()).data?.modules;
++          const antes = reuse && acionarModulosNovos ? await modulos() : null;
++          await provisionPlan(tenantId, o.plan_id, by || undefined);
++          if (reuse && acionarModulosNovos && modulosDeAgenteNovos(antes, await modulos()).length) {
++            const r = await acionarModulosNovos(tenantId);
++            console.log("[checkout] agentes dos módulos novos:", JSON.stringify(r));
++          }
++        }
+         const { data: jaAplicado } = await db!.from("billing_events").select("id").eq("tenant_id", tenantId).eq("type", "payment_confirmed").contains("payload", { order: o.id }).limit(1).maybeSingle();
+         if (!jaAplicado) {
+           const { data: plan } = await db!.from("subscription_plans").select("billing_interval").eq("id", o.plan_id).maybeSingle();
+diff --git a/server/saas.ts b/server/saas.ts
+index ef0ad90..74b956e 100644
+--- a/server/saas.ts
++++ b/server/saas.ts
+@@ -16,6 +16,7 @@ import { timingSafeEqual } from "crypto";
+ import { bloqueiaAcesso, type Situacao } from "../src/lib/situacaoEmpresa.js";
+ import axios from "axios";
+ import rateLimit from "express-rate-limit";
++import { modulosDeAgenteNovos } from "../src/lib/modulosDeAgente.js";
+ 
+ // ── Contexto de IA por requisição (quem está gastando) ──────────────────────
+ export const aiContext = new AsyncLocalStorage<{ tenantId: string }>();
+@@ -30,6 +31,8 @@ type Deps = {
+   createUserClient: (token: string) => SupabaseClient;
+   /** Situação da empresa (aviso de atraso, desabilitada, pronta para exclusão); ver server/situacaoEmpresa.ts. */
+   situacao?: (tenantId: string) => Promise<Situacao>;
++  /** Cria os agentes do n8n quando o plano liga um módulo novo; ver server/agentesImplementacao.ts. */
++  acionarAgentes?: (tenantId: string) => Promise<unknown>;
+ };
+ 
+ const BLOCKED_STATUSES = new Set(["suspended", "canceled"]);
+@@ -394,7 +397,12 @@ export function createSaas(deps: Deps) {
+     try {
+       const planId = String(req.body?.planId || "");
+       if (!planId) return res.status(400).json({ error: "Informe o plano." });
+-      res.json(await provisionPlan(req.params.tenantId, planId, req.user.id));
++      const modulos = async () => (await supabaseService!.from("tenants").select("modules").eq("id", req.params.tenantId).maybeSingle()).data?.modules;
++      const antes = deps.acionarAgentes && supabaseService ? await modulos() : null;
++      const aplicado = await provisionPlan(req.params.tenantId, planId, req.user.id);
++      // Só aqui (troca de plano pelo Admin): na criação da empresa quem chama o agente é o próprio cadastro.
++      const agentes = deps.acionarAgentes && modulosDeAgenteNovos(antes, await modulos()).length ? await deps.acionarAgentes(req.params.tenantId) : undefined;
++      res.json({ ...aplicado, ...(agentes ? { agentes } : {}) });
+     } catch (e: any) { res.status(400).json({ error: e?.message || "Erro ao aplicar o plano." }); }
+   });
+ 
+diff --git a/src/contexts/AuthContext.tsx b/src/contexts/AuthContext.tsx
+index 7edd93c..67ebcd3 100644
+--- a/src/contexts/AuthContext.tsx
++++ b/src/contexts/AuthContext.tsx
+@@ -1,4 +1,8 @@
+ import { snapshotClearAll } from "../lib/tableCache";
++import { toast } from "sonner";
++import { apiFetch } from "../lib/apiClient";
++import { agendarAgentes, type RespostaAgentes } from "../lib/agendarAgentes";
++import { modulosDeAgenteNovos } from "../lib/modulosDeAgente";
+ import { removePushSubscription } from "../lib/push";
+ import { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
+ import { supabase, fetchTenants, fetchTenantIdMap, fetchUserProfile, updateTenantModulesInDB } from "../lib/supabase";
+@@ -351,6 +355,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
+       });
+       return false;
+     }
++    // Módulo com agente recém-ligado: o agente de implementação cria o fluxo do cliente (só o master pode).
++    const nomeNoBanco = Object.keys(tenantIdMap).find(k => k.toLowerCase() === tenant.toLowerCase());
++    if (user?.isMaster && nomeNoBanco && modulosDeAgenteNovos(anterior as any, modules as any).length) {
++      agendarAgentes(
++        tenantIdMap[nomeNoBanco],
++        async (id) => {
++          const res = await apiFetch(`/api/admin/tenant/${id}/agentes`, { method: "POST" });
++          const body = await res.json().catch(() => ({}));
++          if (!res.ok) throw new Error(body?.error || `Erro ${res.status}`);
++          return body as RespostaAgentes;
++        },
++        (r) => {
++          if (r.status === "acionado") toast.success(`Criando os agentes de ${tenant} no n8n. Pode levar alguns instantes.`);
++          if (r.status === "falhou") toast.error(`O módulo foi salvo, mas o agente de ${tenant} não foi criado: ${r.motivo}`);
++        },
++      );
++    }
+     return true;
+   };
+ 
+diff --git a/src/lib/agendarAgentes.ts b/src/lib/agendarAgentes.ts
+new file mode 100644
+index 0000000..e800f95
+--- /dev/null
++++ b/src/lib/agendarAgentes.ts
+@@ -0,0 +1,29 @@
++/**
++ * Junta vários cliques seguidos em Admin > Módulos numa chamada só ao agente de implementação (por empresa).
++ * Se o servidor pedir para aguardar (chamada recente), tenta de novo depois.
++ */
++export type RespostaAgentes = { status: "acionado" | "aguarde" | "ignorado" | "falhou"; segundos?: number; motivo?: string };
++
++const pendentes = new Map<string, ReturnType<typeof setTimeout>>();
++
++export function agendarAgentes(
++  tenantId: string,
++  chamar: (tenantId: string) => Promise<RespostaAgentes>,
++  avisar: (r: RespostaAgentes) => void,
++  atrasoMs = 5000,
++  tentativas = 3,
++): void {
++  const anterior = pendentes.get(tenantId);
++  if (anterior) clearTimeout(anterior);
++  pendentes.set(tenantId, setTimeout(async () => {
++    pendentes.delete(tenantId);
++    let r: RespostaAgentes;
++    try { r = await chamar(tenantId); } catch (e: any) { r = { status: "falhou", motivo: e?.message || "Sem conexão com o servidor." }; }
++    if (r.status === "aguarde" && tentativas > 0) {
++      // Um clique mais novo já agendou outra chamada: ela cobre esta.
++      if (!pendentes.has(tenantId)) agendarAgentes(tenantId, chamar, avisar, ((r.segundos || 30) + 1) * 1000, tentativas - 1);
++      return;
++    }
++    avisar(r.status === "aguarde" ? { status: "falhou", motivo: "O servidor continuou ocupado." } : r);
++  }, atrasoMs));
++}
+diff --git a/src/lib/modulosDeAgente.ts b/src/lib/modulosDeAgente.ts
+new file mode 100644
+index 0000000..126b3b9
+--- /dev/null
++++ b/src/lib/modulosDeAgente.ts
+@@ -0,0 +1,12 @@
++/**
++ * Módulos que têm um agente próprio no n8n, criado pelo agente de implementação na pasta do cliente.
++ * (O Radar o próprio SPY cria; o Agente Interno usa um fluxo central; a Júlia nunca é copiada.)
++ */
++export const MODULOS_COM_AGENTE = ["agente_secreto", "aurora", "closer", "cs"] as const;
++
++type Modulos = Record<string, unknown> | null | undefined;
++
++export const modulosDeAgenteLigados = (modulos: Modulos): string[] => MODULOS_COM_AGENTE.filter((m) => modulos?.[m] === true);
++
++/** Os que passaram de desligado (ou ausente) para ligado. */
++export const modulosDeAgenteNovos = (antes: Modulos, depois: Modulos): string[] => modulosDeAgenteLigados(depois).filter((m) => antes?.[m] !== true);
+diff --git a/tests/servidor/agentesImplementacao.test.ts b/tests/servidor/agentesImplementacao.test.ts
+new file mode 100644
+index 0000000..589e4f8
+--- /dev/null
++++ b/tests/servidor/agentesImplementacao.test.ts
+@@ -0,0 +1,84 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { acionarAgentesDoCliente, INTERVALO_MS } from "../../server/agentesImplementacao.js";
++import { modulosDeAgenteNovos } from "../../src/lib/modulosDeAgente.js";
++import { agendarAgentes } from "../../src/lib/agendarAgentes.js";
++
++const RAIZ = "raiz";
++function banco(modules: any) {
++  const settings: Record<string, any> = {};
++  return {
++    settings,
++    from(t: string) {
++      const f: any = {}; const q: any = {};
++      q.select = () => q; q.eq = (k: string, v: any) => { f[k] = v; return q; };
++      q.maybeSingle = async () => t === "tenants"
++        ? { data: modules === undefined ? null : { id: f.id, name: " Loja Teste ", modules } }
++        : { data: settings[f.tenant_id] ? { value: settings[f.tenant_id] } : null };
++      q.upsert = async (row: any) => { settings[row.tenant_id] = row.value; return { error: null }; };
++      return q;
++    },
++  };
++}
++const env = { SPY_IMPLEMENTACAO_WEBHOOK_SECRET: "s" };
++function chamadas(status = 200) {
++  const lista: any[] = [];
++  const fetchImpl = (async (url: string, init: any) => { lista.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return { ok: status < 300, status }; }) as any;
++  return { lista, fetchImpl };
++}
++
++test("módulos novos: só os que passaram a ligado", () => {
++  assert.deepEqual(modulosDeAgenteNovos({ aurora: true, crm: false }, { aurora: true, crm: true, agente_secreto: true, radar: true, sdr: true }), ["agente_secreto"]);
++  assert.deepEqual(modulosDeAgenteNovos({ aurora: true }, { aurora: false }), []);
++  assert.deepEqual(modulosDeAgenteNovos(null, { aurora: true, cs: "true" }), ["aurora"]);
++});
++
++test("chama o agente sem telefone e com o nome da empresa", async () => {
++  const c = chamadas();
++  const r = await acionarAgentesDoCliente({ db: banco({ aurora: true }), tenantRaiz: RAIZ, env, fetchImpl: c.fetchImpl }, "t1");
++  assert.deepEqual(r, { status: "acionado", modulos: ["aurora"] });
++  assert.equal(c.lista[0].body.phone, ""); assert.equal(c.lista[0].body.company, "Loja Teste"); assert.equal(c.lista[0].body.tenant_id, "t1");
++  assert.equal(c.lista[0].headers["X-Webhook-Secret"], "s");
++});
++
++test("não chama: empresa dona, sem módulo, sem segredo ou inexistente", async () => {
++  const c = chamadas();
++  const base = { tenantRaiz: RAIZ, env, fetchImpl: c.fetchImpl };
++  assert.equal((await acionarAgentesDoCliente({ ...base, db: banco({ aurora: true }) }, RAIZ)).status, "ignorado");
++  assert.equal((await acionarAgentesDoCliente({ ...base, db: banco({ crm: true }) }, "t1")).status, "ignorado");
++  assert.equal((await acionarAgentesDoCliente({ ...base, env: {}, db: banco({ aurora: true }) }, "t1")).status, "falhou");
++  assert.equal((await acionarAgentesDoCliente({ ...base, db: banco(undefined) }, "t1")).status, "falhou");
++  assert.equal(c.lista.length, 0);
++});
++
++test("segunda chamada em seguida aguarda; depois do intervalo passa", async () => {
++  const c = chamadas(); let t = Date.parse("2026-11-27T10:00:00Z");
++  const deps = { db: banco({ aurora: true }), tenantRaiz: RAIZ, env, fetchImpl: c.fetchImpl, agora: () => t };
++  await acionarAgentesDoCliente(deps, "t1");
++  t += 5000;
++  assert.deepEqual(await acionarAgentesDoCliente(deps, "t1"), { status: "aguarde", segundos: 25 });
++  t += INTERVALO_MS;
++  assert.equal((await acionarAgentesDoCliente(deps, "t1")).status, "acionado");
++  assert.equal(c.lista.length, 2);
++});
++
++test("falha do n8n libera para tentar de novo", async () => {
++  const db = banco({ aurora: true });
++  const r = await acionarAgentesDoCliente({ db, tenantRaiz: RAIZ, env, fetchImpl: chamadas(500).fetchImpl }, "t1");
++  assert.equal(r.status, "falhou");
++  assert.equal((await acionarAgentesDoCliente({ db, tenantRaiz: RAIZ, env, fetchImpl: chamadas().fetchImpl }, "t1")).status, "acionado");
++});
++
++const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
++test("cliques seguidos viram uma chamada; 'aguarde' tenta de novo", async () => {
++  let n = 0; const avisos: string[] = [];
++  const chamar = async () => { n++; return { status: "acionado" as const }; };
++  agendarAgentes("a", chamar, (r) => avisos.push(r.status), 20);
++  agendarAgentes("a", chamar, (r) => avisos.push(r.status), 20);
++  await espera(80);
++  assert.equal(n, 1); assert.deepEqual(avisos, ["acionado"]);
++  let m = 0;
++  agendarAgentes("b", async () => (++m === 1 ? { status: "aguarde" as const, segundos: 0.001 } : { status: "acionado" as const }), (r) => avisos.push(r.status), 10, 2);
++  await espera(1200);
++  assert.equal(m, 2); assert.equal(avisos.length, 2);
++});

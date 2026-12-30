@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(/.claude/skills/frontend/**)",
+      "Edit(/.claude/skills/documentation/**)",
+      "Edit(/.claude/skills/devops/**)",
+      "Edit(/.claude/skills/code-review/**)"
+    ]
+  }
+}

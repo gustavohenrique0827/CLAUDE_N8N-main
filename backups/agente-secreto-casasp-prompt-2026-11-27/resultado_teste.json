@@ -1,0 +1,224 @@
+{
+  "resultados": [
+    {
+      "caso": "camisa_time",
+      "versao": "antes",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 43,
+      "erro": ""
+    },
+    {
+      "caso": "camisa_time",
+      "versao": "depois",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 50,
+      "erro": ""
+    },
+    {
+      "caso": "so_tamanho",
+      "versao": "antes",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "quer_comprar",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 67,
+      "erro": ""
+    },
+    {
+      "caso": "so_tamanho",
+      "versao": "depois",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "quer_comprar",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 88,
+      "erro": ""
+    },
+    {
+      "caso": "anuncio",
+      "versao": "antes",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 37,
+      "erro": ""
+    },
+    {
+      "caso": "anuncio",
+      "versao": "depois",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 58,
+      "erro": ""
+    },
+    {
+      "caso": "numeracao",
+      "versao": "antes",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 40,
+      "erro": ""
+    },
+    {
+      "caso": "numeracao",
+      "versao": "depois",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 50,
+      "erro": ""
+    },
+    {
+      "caso": "troca",
+      "versao": "antes",
+      "esperado": true,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 75,
+      "erro": ""
+    },
+    {
+      "caso": "troca",
+      "versao": "depois",
+      "esperado": true,
+      "comercial": true,
+      "intencao": "interesse",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 57,
+      "erro": ""
+    },
+    {
+      "caso": "cumprimento",
+      "versao": "antes",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 38,
+      "erro": ""
+    },
+    {
+      "caso": "cumprimento",
+      "versao": "depois",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 54,
+      "erro": ""
+    },
+    {
+      "caso": "familia",
+      "versao": "antes",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 33,
+      "erro": ""
+    },
+    {
+      "caso": "familia",
+      "versao": "depois",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Em aberto",
+      "segundos": 76,
+      "erro": ""
+    },
+    {
+      "caso": "roupa_amigos",
+      "versao": "antes",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Em aberto",
+      "segundos": 73,
+      "erro": ""
+    },
+    {
+      "caso": "roupa_amigos",
+      "versao": "depois",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 56,
+      "erro": ""
+    },
+    {
+      "caso": "jogo",
+      "versao": "antes",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Em aberto",
+      "segundos": 42,
+      "erro": ""
+    },
+    {
+      "caso": "jogo",
+      "versao": "depois",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Em aberto",
+      "segundos": 48,
+      "erro": ""
+    },
+    {
+      "caso": "golpe",
+      "versao": "antes",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Em aberto",
+      "segundos": 64,
+      "erro": ""
+    },
+    {
+      "caso": "golpe",
+      "versao": "depois",
+      "esperado": false,
+      "comercial": false,
+      "intencao": "nenhuma",
+      "interesse": "",
+      "etapa": "Novo Lead",
+      "segundos": 63,
+      "erro": ""
+    }
+  ]
+}

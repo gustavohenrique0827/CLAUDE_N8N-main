@@ -1,0 +1,146 @@
+[
+ {
+  "id": "scG9UB5tGmrDa1uX",
+  "nome": "[MODELO] Aurora Core",
+  "antes": "7a3f0a4e-4419-4f6b-a1d2-ad2f6a27c1a3",
+  "rel": {
+   "id": "scG9UB5tGmrDa1uX",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "c22ef4c7-56d2-4d8a-b53b-8e6d41850b20",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "D6uwDZyMAAUwrlxg",
+  "nome": "[To Na Pista Boliche] Aurora Core",
+  "antes": "345895d8-87b6-4b45-8f46-7e3dc9a1cb45",
+  "rel": {
+   "id": "D6uwDZyMAAUwrlxg",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "e1938293-b4eb-4f0d-98b2-1897bca0f618",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "RMLZdMidiJZi6DgP",
+  "nome": "[Negocio Fora da Curva] Aurora Core",
+  "antes": "4fb997ff-9a8d-4c2a-9a04-4f739aa22981",
+  "rel": {
+   "id": "RMLZdMidiJZi6DgP",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "77f6200b-ec8e-4cee-809f-04d6cc0bce57",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "0og0VZFjyGdDCuDc",
+  "nome": "[Luminar loja elétrica] Aurora Core",
+  "antes": "ab5329ce-995d-4a9f-a9d2-99a199c71e35",
+  "rel": {
+   "id": "0og0VZFjyGdDCuDc",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "cfe75c88-2d83-4c03-918e-23244eb367c8",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "HrCSECVbI9uxmaLu",
+  "nome": "[Girassol Corretora de Seguros] Aurora Core",
+  "antes": "e5265c06-c6ff-4e87-ae74-570f47825396",
+  "rel": {
+   "id": "HrCSECVbI9uxmaLu",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "86fdc3e5-473a-41a3-9ceb-7244fccaea60",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "9sZQ652Wa2ScE4yC",
+  "nome": "[GEPLAN Contabilidade] Aurora Core",
+  "antes": "c58c4161-97f4-4b0b-af6b-7e6f611181ee",
+  "rel": {
+   "id": "9sZQ652Wa2ScE4yC",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "220b5b01-cfc9-4da0-9f0b-17549f192e3f",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "7Dv8zcYYi6H54fvX",
+  "nome": "[Casa São Paulo Sports] Aurora Core",
+  "antes": "4da0f2a6-2273-42eb-9ab5-11143385cf2c",
+  "rel": {
+   "id": "7Dv8zcYYi6H54fvX",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "dc9078d2-2c9f-4e9c-b0eb-fe15167db3bd",
+  "ativa": false,
+  "erro": null
+ },
+ {
+  "id": "GtS2Ycd51s846FVA",
+  "nome": "[Anaom] Aurora Core",
+  "antes": "5369b797-4022-49de-885a-0288aae47656",
+  "rel": {
+   "id": "GtS2Ycd51s846FVA",
+   "contexto": 3,
+   "voz": 1,
+   "telefone": 0,
+   "mensagens": 1,
+   "tarefas": 0,
+   "recorte": 1,
+   "reunioes": 3
+  },
+  "depois": "a30a4400-4367-4529-b0a7-9914c5a08701",
+  "ativa": false,
+  "erro": null
+ }
+]

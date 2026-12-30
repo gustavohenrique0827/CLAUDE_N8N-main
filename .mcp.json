@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "n8n-mcp": {
+      "command": "npx",
+      "args": [
+        "n8n-mcp"
+      ],
+      "env": {
+        "MCP_MODE": "stdio",
+        "LOG_LEVEL": "error",
+        "DISABLE_CONSOLE_OUTPUT": "true",
+        "N8N_API_URL": "https://n8n.spycrm.com.br",
+        "N8N_API_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjNGY1MjZjMy1hODQ2LTRlYzEtYTAwZS04MWMwNzExZjNlODgiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwianRpIjoiYThiZmRkNDQtYzkxZS00OWIyLWE0MzQtYmI1OGFkOTA2Y2UyIiwiaWF0IjoxNzgyMjE1ODAxfQ.BX9HmDJhRUisvQbSEoXeC_uUit9cvph0msw1BiL8_BY"
+      }
+    },
+    "easypanel": {
+      "type": "http",
+      "url": "https://painel.spycrm.com.br/api/mcp",
+      "headers": {
+        "Authorization": "Bearer 961160765eabab73f5b55c372b89807afda6fda48bf5adb955daac529194b779"
+      }
+    }
+  }
+}

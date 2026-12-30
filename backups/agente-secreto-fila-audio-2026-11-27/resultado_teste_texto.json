@@ -1,0 +1,123 @@
+[
+ {
+  "caso": "preco_audio",
+  "versao": "velho",
+  "tokens": 151,
+  "escrevendo_s": 66,
+  "comercial": true,
+  "intencao": "interesse",
+  "objecao": "",
+  "resumo": "Marcos entrou em contato solicitando mais informações sobre um produto. Ele especificou que gostaria de saber o valor de uma camisa do Flamengo, exatamente o modelo mostrado em um comercial. Rafael deve fornecer os detalhes de preço para que Marcos possa prosseguir com a compra.",
+  "erro": null
+ },
+ {
+  "caso": "preco_audio",
+  "versao": "novo",
+  "tokens": 162,
+  "escrevendo_s": 44,
+  "comercial": true,
+  "intencao": "interesse",
+  "etapa": "Qualificacao",
+  "objecao": "",
+  "tarefa": "Informar valor da camisa",
+  "resumo": "Marcos contatou Rafael solicitando mais informações sobre um produto. Ele especificamente perguntou o valor da camisa do Flamengo, modelo do comercial.",
+  "erro": null
+ },
+ {
+  "caso": "objecao_reuniao",
+  "versao": "velho",
+  "tokens": 212,
+  "escrevendo_s": 57,
+  "comercial": true,
+  "intencao": "quer_reuniao",
+  "objecao": "Achei caro pra minha loja agora",
+  "resumo": "Marcos entrou em contato após ver um anúncio sobre o sistema de atendimento. Rafael informou que o plano custa R$ 497 por mês. Marcos considerou o valor alto, mas Rafael sugeriu um plano inicial de R$ 297. Marcos aceitou a sugestão e solicitou uma ligação para amanhã às 15h.",
+  "erro": null
+ },
+ {
+  "caso": "objecao_reuniao",
+  "versao": "novo",
+  "tokens": 233,
+  "escrevendo_s": 48,
+  "comercial": true,
+  "intencao": "quer_reuniao",
+  "etapa": "Qualificacao",
+  "objecao": "Achei caro pra minha loja agora",
+  "agenda": "2026-11-27T15:00:00-03:00",
+  "tarefa": "Ligar para Marcos",
+  "resumo": "Marcos viu o anúncio do sistema de atendimento e Rafael informou o preço de R$ 497/mês. Marcos achou caro, mas aceitou o plano de R$ 297/mês e combinou uma ligação com Rafael para amanhã às 15h.",
+  "erro": null
+ },
+ {
+  "caso": "pagou",
+  "versao": "velho",
+  "tokens": 197,
+  "escrevendo_s": 56,
+  "comercial": true,
+  "intencao": "quer_comprar",
+  "objecao": "",
+  "resumo": "Marcos manifestou o desejo de fechar o workshop. Rafael informou o valor de R$ 1200,00 e solicitou pagamento via Pix no CNPJ da empresa. Marcos enviou o comprovante de pagamento no valor de R$ 1200,00. Rafael confirmou o recebimento e a inscrição de Marcos no workshop.",
+  "erro": null
+ },
+ {
+  "caso": "pagou",
+  "versao": "novo",
+  "tokens": 173,
+  "escrevendo_s": 58,
+  "comercial": true,
+  "intencao": "quer_comprar",
+  "etapa": "Ganho",
+  "objecao": "",
+  "agenda": "N/A",
+  "tarefa": "N/A",
+  "resumo": "Marcos informou que queria fechar o workshop. Rafael informou o valor de R$ 1200,00 e solicitou pagamento via Pix no CNPJ da empresa. Marcos enviou o comprovante de pagamento e Rafael confirmou a inscrição.",
+  "erro": null
+ },
+ {
+  "caso": "pessoal",
+  "versao": "velho",
+  "tokens": 489,
+  "escrevendo_s": 147,
+  "comercial": false,
+  "intencao": "nenhuma",
+  "objecao": "",
+  "resumo": "A conversa foi um bate-papo informal entre Marcos e Rafael. Eles discutiram sobre ir a um jogo no domingo. Rafael mencionou que levaria carne para o churrasco. Marcos concordou com o plano.",
+  "erro": null
+ },
+ {
+  "caso": "pessoal",
+  "versao": "novo",
+  "tokens": 85,
+  "escrevendo_s": 22,
+  "comercial": false,
+  "intencao": "nenhuma",
+  "objecao": "",
+  "resumo": "Marcos e Rafael conversaram sobre um jogo de domingo, e Marcos confirmou a ida.",
+  "erro": null
+ },
+ {
+  "caso": "recusa",
+  "versao": "velho",
+  "tokens": 190,
+  "escrevendo_s": 56,
+  "comercial": true,
+  "intencao": "sem_interesse",
+  "objecao": "Nao vou querer, ja contratei outra empresa.",
+  "resumo": "Ana recebeu a proposta enviada pela empresa. Ela informou ao Rafael que não tem interesse em prosseguir com a contratação. O motivo apresentado foi que ela já contratou outro fornecedor.",
+  "erro": null
+ },
+ {
+  "caso": "recusa",
+  "versao": "novo",
+  "tokens": 200,
+  "escrevendo_s": 51,
+  "comercial": true,
+  "intencao": "sem_interesse",
+  "etapa": "Perdido",
+  "objecao": "Nao vou querer, ja contratei outra empresa.",
+  "agenda": "2026-11-26T14:00:00-03:00",
+  "tarefa": "N/A",
+  "resumo": "Rafael perguntou a Ana sobre a proposta recebida, e Ana informou que não iria querer o serviço pois já havia contratado outra empresa.",
+  "erro": null
+ }
+]
